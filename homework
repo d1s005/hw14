@@ -1,0 +1,113 @@
+Program.cs
+  sing System;
+using System.Threading.Tasks;
+
+namespace DataManagementP47
+{
+    class Program
+    {
+        static async Task Main(string[] args)
+        {
+            Console.WriteLine("Start");
+
+            Ado ado = new Ado();
+            await ado.Run();
+
+            Console.WriteLine("End");
+        }
+    }
+}
+Ado.cs
+  using Microsoft.Data.SqlClient;
+using System;
+using System.Threading.Tasks;
+
+namespace DataManagementP47
+{
+    public class Ado
+    {
+        public async Task Run()
+        {
+            string connectionString =
+                "Data Source=(localdb)\\MSSQLLocalDB;" +
+                "Initial Catalog=Academy;" +
+                "Integrated Security=True;";
+
+            SqlConnection connection = new SqlConnection(connectionString);
+
+            try
+            {
+                await connection.OpenAsync();
+                Console.WriteLine("Connection OK");
+
+                await GenerateSales(connection);
+
+                connection.Close();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        private async Task GenerateSales(SqlConnection connection)
+        {
+            Random random = new Random();
+
+            for (int i = 0; i < 1000; i++)
+            {
+                string sql =
+                    "INSERT INTO Sales (Id, EmployeeId, ProductId, Quantity, Moment) " +
+                    "SELECT NEWID(), " +
+                    "(SELECT TOP 1 Id FROM Employees ORDER BY NEWID()), " +
+                    "(SELECT TOP 1 Id FROM Products ORDER BY NEWID()), " +
+                    "@quantity, SYSDATETIME()";
+
+                SqlCommand command = new SqlCommand(sql, connection);
+
+                command.Parameters.AddWithValue("@quantity", random.Next(1, 10));
+
+                await command.ExecuteNonQueryAsync();
+            }
+
+            string countSql = "SELECT COUNT(*) FROM Sales";
+
+            SqlCommand countCommand = new SqlCommand(countSql, connection);
+
+            object result = await countCommand.ExecuteScalarAsync();
+
+            int totalSales = Convert.ToInt32(result);
+
+            Console.WriteLine("The teams have been successfully established, and the number of sales has been achieved: " + totalSales);
+        }
+    }
+} 
+Query 
+CREATE TABLE Employees
+(
+    Id UNIQUEIDENTIFIER PRIMARY KEY,
+    Name NVARCHAR(50)
+);
+
+CREATE TABLE Products
+(
+    Id UNIQUEIDENTIFIER PRIMARY KEY,
+    Name NVARCHAR(50)
+);
+
+CREATE TABLE Sales
+(
+    Id UNIQUEIDENTIFIER PRIMARY KEY,
+    EmployeeId UNIQUEIDENTIFIER,
+    ProductId UNIQUEIDENTIFIER,
+    Quantity INT,
+    Moment DATETIME2
+);
+
+INSERT INTO Employees VALUES (NEWID(), 'Sasha');
+INSERT INTO Employees VALUES (NEWID(), 'Micka');
+INSERT INTO Employees VALUES (NEWID(), 'Naan');
+
+INSERT INTO Products VALUES (NEWID(), 'Laptop');
+INSERT INTO Products VALUES (NEWID(), 'Phone');
+INSERT INTO Products VALUES (NEWID(), 'Mouse');
